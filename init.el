@@ -334,20 +334,23 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
               (setq c-basic-offset 2)
               (setq tab-width 2))))
 
-(when (and local-flycheck-c/c++-gcc-executable local-flycheck-gcc-args)
-  (use-package flycheck
-    :custom
-    (flycheck-c/c++-gcc-executable local-flycheck-c/c++-gcc-executable)
+;; flycheckは syntax-check-mode の間だけ有効にする
+(use-package flycheck
+  :demand t
+  :custom
+  (flycheck-check-syntax-automatically nil)
+  (flycheck-display-errors-delay 0)
+  (flycheck-disabled-checkers '(emacs-lisp-checkdoc))
+  (flycheck-emacs-lisp-load-path 'inherit)
+  :config
+  (when local-flycheck-c/c++-gcc-executable
+    (setopt flycheck-c/c++-gcc-executable local-flycheck-c/c++-gcc-executable)
     ;; コンパイラ引数用（GCC共通）
-    (flycheck-gcc-args local-flycheck-gcc-args)
-    (flycheck-check-syntax-automatically '(save mode-enabled))
-    :config
-    (global-flycheck-mode 1)
+    (setopt flycheck-gcc-args local-flycheck-gcc-args)
     ;; C++モードでGCCチェッカーを強制使用
-    (add-hook 'c++-mode-hook (lambda () (flycheck-select-checker 'c/c++-gcc)))
-    :bind
-    (("C-M-n" . flycheck-next-error)
-     ("C-M-h" . flycheck-previous-error))))
+    (add-hook 'c++-mode-hook (lambda () (setq-local flycheck-checker 'c/c++-gcc)))))
+
+(require 'syntax-check)
 
 (use-package flymake
   :ensure nil

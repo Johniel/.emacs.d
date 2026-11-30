@@ -56,6 +56,9 @@
 ;;
 (global-set-key (kbd "C-f") 'hippie-expand)
 
+;; syntax check
+(global-set-key (kbd "C-c c") 'syntax-check)
+
 ;; cursor
 (global-set-key (kbd "C-c C-g") 'goto-line)
 (global-set-key (kbd "C-h") 'previous-line)
