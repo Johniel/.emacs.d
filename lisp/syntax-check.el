@@ -40,6 +40,8 @@
       (progn
         (setq syntax-check--read-only buffer-read-only)
         (setq buffer-read-only t))
+    ;; flycheck-mode を切るだけでは、表示中のメッセージが消えない
+    (flycheck-clear-displayed-errors)
     (flycheck-mode -1)
     (setq buffer-read-only syntax-check--read-only))
   (syntax-check--update-cursor-color))

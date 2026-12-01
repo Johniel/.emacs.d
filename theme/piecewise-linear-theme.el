@@ -101,6 +101,11 @@
  '(company-scrollbar-fg             ((t (:inherit nil :background "#B8E0CB"))))
  '(company-tooltip-deprecated       ((t (:strike-through "#e06c75"))))
 
+ ;;;; flycheck-posframe (same colors as company-tooltip)
+ '(flycheck-posframe-face            ((t (:foreground "white"))))
+ '(flycheck-posframe-background-face ((t (:background "SteelBlue4"))))
+ '(flycheck-posframe-border-face     ((t (:foreground "ivory2"))))
+
  ;;;; markdown-mode
  '(markdown-code-face ((t (:inherit fixed-pitch)))))
 

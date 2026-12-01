@@ -350,6 +350,28 @@ Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
     ;; C++モードでGCCチェッカーを強制使用
     (add-hook 'c++-mode-hook (lambda () (setq-local flycheck-checker 'c/c++-gcc)))))
 
+;; 試験的に: エラーをカーソルの近くにポップアップで表示する
+(use-package flycheck-posframe
+  :demand t
+  :after flycheck
+  :hook (flycheck-mode . flycheck-posframe-mode)
+  :custom
+  (flycheck-posframe-border-width 1)
+  :config
+  (setopt flycheck-clear-displayed-errors-function
+          (lambda () (posframe-hide flycheck-posframe-buffer)))
+  ;; 長いメッセージを折り返す
+  (advice-add 'flycheck-posframe-format-errors :filter-return
+              (lambda (text)
+                (mapconcat (lambda (line)
+                             (with-temp-buffer
+                               (insert line)
+                               (let ((fill-column 60))
+                                 (fill-region (point-min) (point-max)))
+                               (buffer-string)))
+                           (split-string text "\n")
+                           "\n"))))
+
 (require 'syntax-check)
 
 (use-package flymake
