@@ -6,8 +6,8 @@
 namespace interval_count {
 
 using Interval = std::pair<long long, long long>;
-
 // Static collection of nonempty half-open intervals. Queries are independent.
+// https://atcoder.jp/contests/abc489/submissions/81597257
 class IntervalCounter {
 public:
     explicit IntervalCounter(std::vector<Interval> intervals)
