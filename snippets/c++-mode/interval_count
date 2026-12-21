@@ -2,62 +2,99 @@
 # name: interval counter
 # key: interval_count
 # --
-
 namespace interval_count {
 
-using Interval = std::pair<long long, long long>;
+  template<std::integral T>
+  using Interval = std::pair<T, T>;
 
 // Static collection of nonempty half-open intervals. Queries are independent.
-class IntervalCounter {
-public:
-    explicit IntervalCounter(std::vector<Interval> intervals)
-        : leaf_count_(std::bit_ceil(std::max(std::size_t{1}, intervals.size()))),
-          sorted_ends_(2 * leaf_count_) {
-        std::ranges::sort(intervals);
-        starts_.reserve(intervals.size());
-        for (const auto& [left, right] : intervals) {
-            sorted_ends_[leaf_count_ + starts_.size()].push_back(right);
-            starts_.push_back(left);
-        }
-        for (auto node = leaf_count_ - 1; node > 0; --node) {
-            const auto& left = sorted_ends_[2 * node];
-            const auto& right = sorted_ends_[2 * node + 1];
-            auto& ends = sorted_ends_[node];
-            ends.reserve(left.size() + right.size());
-            std::ranges::merge(left, right, std::back_inserter(ends));
-        }
+  template<std::integral T>
+  class IntervalCounter {
+  public:
+    explicit IntervalCounter(std::vector<Interval<T>> intervals)
+      : leaf_count_(std::bit_ceil(std::max(std::size_t{1}, intervals.size()))),
+        sorted_ends_(2 * leaf_count_) {
+      std::ranges::sort(intervals);
+      starts_.reserve(intervals.size());
+      for (const auto& [left, right] : intervals) {
+        sorted_ends_[leaf_count_ + starts_.size()].push_back(right);
+        starts_.push_back(left);
+      }
+      for (auto node = leaf_count_ - 1; node > 0; --node) {
+        const auto& left = sorted_ends_[2 * node];
+        const auto& right = sorted_ends_[2 * node + 1];
+        auto& ends = sorted_ends_[node];
+        ends.reserve(left.size() + right.size());
+        std::ranges::merge(left, right, std::back_inserter(ends));
+      }
     }
 
-    [[nodiscard]] long long count_containing(Interval query) const {
-        const auto [left, right] = query;
-        const auto prefix_size = std::ranges::upper_bound(starts_, left) - starts_.begin();
-        // Decompose the prefix of intervals with start <= left into tree nodes.
-        long long count = 0;
-        for (auto node = leaf_count_ + prefix_size; node > 1; node /= 2) {
-            if (node % 2 == 1) {
-                const auto& ends = sorted_ends_[node - 1];
-                count += ends.end() - std::ranges::lower_bound(ends, right);
-            }
+    [[nodiscard]] long long count_containing(Interval<T> query) const {
+      const auto [left, right] = query;
+      const auto prefix_size = std::ranges::upper_bound(starts_, left) - starts_.begin();
+      // Decompose the prefix of intervals with start <= left into tree nodes.
+      long long count = 0;
+      for (auto node = leaf_count_ + prefix_size; node > 1; node /= 2) {
+        if (node % 2 == 1) {
+          const auto& ends = sorted_ends_[node - 1];
+          count += ends.end() - std::ranges::lower_bound(ends, right);
         }
-        if (static_cast<std::size_t>(prefix_size) == leaf_count_) {
-            const auto& ends = sorted_ends_[1];
-            return ends.end() - std::ranges::lower_bound(ends, right);
-        }
-        return count;
-    }
-
-    [[nodiscard]] long long count_overlapping(Interval query) const {
-        const auto [left, right] = query;
+      }
+      if (static_cast<std::size_t>(prefix_size) == leaf_count_) {
         const auto& ends = sorted_ends_[1];
-        const auto started = std::ranges::lower_bound(starts_, right) - starts_.begin();
-        const auto ended = std::ranges::upper_bound(ends, left) - ends.begin();
-        return started - ended;
+        return ends.end() - std::ranges::lower_bound(ends, right);
+      }
+      return count;
     }
 
-private:
+    [[nodiscard]] long long count_contained_in(Interval<T> query) const {
+      const auto [left, right] = query;
+      const auto first = std::ranges::lower_bound(starts_, left) - starts_.begin();
+      auto begin_node = leaf_count_ + first;
+      auto end_node = leaf_count_ + starts_.size();
+      long long count = 0;
+      auto count_ends = [&](std::size_t node) {
+        const auto& ends = sorted_ends_[node];
+        return std::ranges::upper_bound(ends, right) - ends.begin();
+      };
+      while (begin_node < end_node) {
+        if (begin_node % 2 == 1) count += count_ends(begin_node++);
+        if (end_node % 2 == 1) count += count_ends(--end_node);
+        begin_node /= 2;
+        end_node /= 2;
+      }
+      return count;
+    }
+
+    [[nodiscard]] long long count_covering_point(T point) const {
+      const auto& ends = sorted_ends_[1];
+      const auto started = std::ranges::upper_bound(starts_, point) - starts_.begin();
+      const auto ended = std::ranges::upper_bound(ends, point) - ends.begin();
+      return started - ended;
+    }
+
+    [[nodiscard]] long long count_overlapping(Interval<T> query) const {
+      const auto [left, right] = query;
+      const auto& ends = sorted_ends_[1];
+      const auto started = std::ranges::lower_bound(starts_, right) - starts_.begin();
+      const auto ended = std::ranges::upper_bound(ends, left) - ends.begin();
+      return started - ended;
+    }
+
+    // Half-open intervals that touch at an endpoint are disjoint.
+    [[nodiscard]] long long count_before(Interval<T> query) const {
+      const auto& ends = sorted_ends_[1];
+      return std::ranges::upper_bound(ends, query.first) - ends.begin();
+    }
+
+    [[nodiscard]] long long count_after(Interval<T> query) const {
+      return starts_.end() - std::ranges::lower_bound(starts_, query.second);
+    }
+
+  private:
     std::size_t leaf_count_;
-    std::vector<long long> starts_;
-    std::vector<std::vector<long long>> sorted_ends_;
-};
+    std::vector<T> starts_;
+    std::vector<std::vector<T>> sorted_ends_;
+  };
 
 }  // namespace interval_count
