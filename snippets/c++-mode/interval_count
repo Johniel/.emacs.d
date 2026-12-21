@@ -11,6 +11,7 @@ namespace interval_count {
   template<std::integral T>
   class IntervalCounter {
   public:
+    // Builds the index in O(N log N) time and space. Duplicate intervals count separately.
     explicit IntervalCounter(std::vector<Interval<T>> intervals)
       : leaf_count_(std::bit_ceil(std::max(std::size_t{1}, intervals.size()))),
         sorted_ends_(2 * leaf_count_) {
@@ -29,6 +30,7 @@ namespace interval_count {
       }
     }
 
+    // Counts intervals with start <= query.first and end >= query.second in O(log^2 N).
     [[nodiscard]] long long count_containing(Interval<T> query) const {
       const auto [left, right] = query;
       const auto prefix_size = std::ranges::upper_bound(starts_, left) - starts_.begin();
@@ -47,6 +49,7 @@ namespace interval_count {
       return count;
     }
 
+    // Counts intervals with start >= query.first and end <= query.second in O(log^2 N).
     [[nodiscard]] long long count_contained_in(Interval<T> query) const {
       const auto [left, right] = query;
       const auto first = std::ranges::lower_bound(starts_, left) - starts_.begin();
@@ -66,6 +69,7 @@ namespace interval_count {
       return count;
     }
 
+    // Counts intervals with start <= point < end in O(log N).
     [[nodiscard]] long long count_covering_point(T point) const {
       const auto& ends = sorted_ends_[1];
       const auto started = std::ranges::upper_bound(starts_, point) - starts_.begin();
@@ -73,6 +77,7 @@ namespace interval_count {
       return started - ended;
     }
 
+    // Counts intervals sharing a nonempty intersection with a nonempty query in O(log N).
     [[nodiscard]] long long count_overlapping(Interval<T> query) const {
       const auto [left, right] = query;
       const auto& ends = sorted_ends_[1];
@@ -81,12 +86,13 @@ namespace interval_count {
       return started - ended;
     }
 
-    // Half-open intervals that touch at an endpoint are disjoint.
+    // Counts intervals with end <= query.first in O(log N).
     [[nodiscard]] long long count_before(Interval<T> query) const {
       const auto& ends = sorted_ends_[1];
       return std::ranges::upper_bound(ends, query.first) - ends.begin();
     }
 
+    // Counts intervals with start >= query.second in O(log N).
     [[nodiscard]] long long count_after(Interval<T> query) const {
       return starts_.end() - std::ranges::lower_bound(starts_, query.second);
     }
@@ -98,3 +104,5 @@ namespace interval_count {
   };
 
 }  // namespace interval_count
+
+using namespace interval_count;
