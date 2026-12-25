@@ -9,7 +9,7 @@
 (custom-theme-set-faces
  'piecewise-linear
 
- '(default ((t (:background "#2D0922" :foreground "ivory2"))))
+ '(default ((t (:background "#300A24" :foreground "ivory2"))))
  '(cursor  ((t (:background "purple2"))))
 
  '(region  ((t (:background "RoyalBlue4"))))
